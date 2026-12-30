@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>mp · Markdown 预览与导出</title>
+        <meta
+            name="description"
+            content="Markdown 预览、打印与导出（PDF / DOCX / HTML）。纯浏览器本地运行，内容不上传。"
+        />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <meta name="theme-color" content="#ffffff" id="themeColor" />
+        <style id="printOptions"></style>
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="mp" />
+        <script>
+            (function () {
+                try {
+                    var raw = localStorage.getItem("mp.wenfu.dev/prefs");
+                    var prefs = raw ? JSON.parse(raw) : {};
+                    var theme =
+                        prefs.theme === "light" || prefs.theme === "dark"
+                            ? prefs.theme
+                            : "system";
+                    var dark =
+                        theme === "dark" ||
+                        (theme !== "light" &&
+                            window.matchMedia("(prefers-color-scheme: dark)")
+                                .matches);
+                    document.documentElement.setAttribute(
+                        "data-theme",
+                        dark ? "dark" : "light",
+                    );
+                    document.documentElement.style.colorScheme = dark
+                        ? "dark"
+                        : "light";
+                    var view =
+                        prefs.view === "edit" || prefs.view === "preview"
+                            ? prefs.view
+                            : "split";
+                    document.documentElement.setAttribute("data-view", view);
+                } catch (_) {}
+            })();
+        </script>
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="topbar-group">
+                <div class="menu-wrap">
+                    <button
+                        type="button"
+                        class="icon"
+                        id="fileMenuBtn"
+                        aria-label="菜单"
+                        aria-haspopup="menu"
+                        aria-expanded="false"
+                        aria-controls="fileMenu"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M4 6h16" />
+                            <path d="M4 12h16" />
+                            <path d="M4 18h16" />
+                        </svg>
+                    </button>
+                    <div
+                        class="menu-panel"
+                        id="fileMenu"
+                        role="menu"
+                        aria-label="文件"
+                    >
+                        <button
+                            type="button"
+                            id="importBtn"
+                            role="menuitem"
+                            aria-keyshortcuts="Control+I Meta+I"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+                                />
+                                <path d="m17 8-5-5-5 5" />
+                                <path d="M12 3v12" />
+                            </svg>
+                            <span class="lbl">导入 Markdown</span>
+                            <span class="kbd">⌘I</span>
+                        </button>
+                        <button
+                            type="button"
+                            id="exportBtn"
+                            role="menuitem"
+                            aria-keyshortcuts="Control+E Meta+E"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+                                />
+                                <path d="m7 10 5 5 5-5" />
+                                <path d="M12 15V3" />
+                            </svg>
+                            <span class="lbl">导出…</span>
+                            <span class="kbd">⌘E</span>
+                        </button>
+                        <button
+                            type="button"
+                            id="printBtn"
+                            role="menuitem"
+                            aria-keyshortcuts="Control+P Meta+P"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M6 9V2h12v7" />
+                                <path
+                                    d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"
+                                />
+                                <path d="M6 14h12v8H6z" />
+                            </svg>
+                            <span class="lbl">打印…</span>
+                            <span class="kbd">⌘P</span>
+                        </button>
+                        <div class="sep" role="separator"></div>
+                        <button
+                            type="button"
+                            id="resetBtn"
+                            role="menuitem"
+                            class="danger"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M3 6h18" />
+                                <path d="M8 6V4h8v2" />
+                                <path
+                                    d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"
+                                />
+                            </svg>
+                            <span class="lbl">重置文档</span>
+                        </button>
+                    </div>
+                </div>
+                <span class="brand" aria-hidden="true">mp</span>
+                <span class="doc-name" id="docName">document.md</span>
+            </div>
+
+            <div class="topbar-group topbar-center">
+                <div
+                    class="seg"
+                    id="viewSeg"
+                    role="radiogroup"
+                    aria-label="视图模式"
+                ></div>
+            </div>
+
+            <div class="topbar-group topbar-end">
+                <button
+                    type="button"
+                    class="icon"
+                    id="sidebarBtn"
+                    aria-label="显示目录"
+                    aria-pressed="true"
+                    title="目录"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M3 5a2 2 0 0 1 2-2h4v18H5a2 2 0 0 1-2-2z" />
+                        <path d="M21 5a2 2 0 0 0-2-2h-4v18h4a2 2 0 0 0 2-2z" />
+                    </svg>
+                </button>
+                <button
+                    type="button"
+                    class="icon"
+                    id="exportBtnTop"
+                    aria-label="导出"
+                    title="导出 ⌘E"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M12 15V3" />
+                    </svg>
+                </button>
+                <div class="menu-wrap">
+                    <button
+                        type="button"
+                        class="icon"
+                        id="settingsBtn"
+                        aria-label="设置"
+                        aria-haspopup="dialog"
+                        aria-expanded="false"
+                        aria-controls="settingsPanel"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <circle cx="12" cy="12" r="3" />
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                            />
+                        </svg>
+                    </button>
+                    <div
+                        class="settings-panel"
+                        id="settingsPanel"
+                        role="dialog"
+                        aria-label="设置"
+                    >
+                        <label class="settings-row">
+                            <span>主题</span>
+                            <select id="themeSelect" aria-label="主题"></select>
+                        </label>
+                        <label class="settings-row">
+                            <span>字体</span>
+                            <select id="fontSelect" aria-label="字体"></select>
+                        </label>
+                        <label class="settings-row">
+                            <span>字号</span>
+                            <input
+                                id="fontSizeInput"
+                                type="range"
+                                min="12"
+                                max="24"
+                                step="1"
+                                aria-label="字号"
+                            />
+                            <output id="fontSizeOutput">16</output>
+                        </label>
+                        <label class="settings-row settings-check">
+                            <input id="syncScrollInput" type="checkbox" />
+                            <span>滚动同步</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="workspace" id="workspace">
+            <aside class="sidebar" id="sidebar" aria-label="目录">
+                <div class="sidebar-head">
+                    <span>目录</span>
+                    <span class="sidebar-count" id="outlineCount"></span>
+                </div>
+                <nav class="outline" id="outline"></nav>
+            </aside>
+
+            <section
+                class="pane pane-edit"
+                id="editorPane"
+                aria-label="Markdown 编辑器"
+            >
+                <textarea
+                    id="editor"
+                    class="editor"
+                    spellcheck="false"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    placeholder="在这里写 Markdown…"
+                ></textarea>
+            </section>
+
+            <section
+                class="pane pane-preview"
+                id="previewPane"
+                aria-label="预览"
+            >
+                <nav class="print-toc" id="printToc" aria-hidden="true"></nav>
+                <article class="markdown-body" id="preview"></article>
+                <div
+                    class="print-footer"
+                    id="printFooter"
+                    aria-hidden="true"
+                ></div>
+            </section>
+        </main>
+
+        <footer class="statusbar">
+            <span id="statChars">0 字</span>
+            <span id="statLines">0 行</span>
+            <span id="statHeadings">0 标题</span>
+            <span id="statTables">0 表格</span>
+            <span class="status-spacer"></span>
+            <span id="statSaved" class="status-saved">已就绪</span>
+        </footer>
+
+        <div class="drop-hint" id="dropHint">松开以导入 Markdown</div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+        <div
+            class="modal-backdrop"
+            id="exportModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="exportTitle"
+        >
+            <div class="modal">
+                <h2 id="exportTitle">导出</h2>
+                <div class="modal-field">
+                    <label for="exportName">命名</label>
+                    <input
+                        id="exportName"
+                        type="text"
+                        autocomplete="off"
+                        spellcheck="false"
+                    />
+                </div>
+                <div class="modal-field">
+                    <span class="modal-label" id="exportFormatLabel">格式</span>
+                    <div
+                        class="seg seg-wrap"
+                        id="exportFormat"
+                        role="radiogroup"
+                        aria-labelledby="exportFormatLabel"
+                    ></div>
+                </div>
+                <p class="modal-hint" id="exportHint"></p>
+                <div class="modal-actions">
+                    <button type="button" id="exportCancel">取消</button>
+                    <button type="button" class="primary" id="exportOk">
+                        导出
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div
+            class="modal-backdrop"
+            id="printModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="printTitle"
+        >
+            <div class="modal">
+                <h2 id="printTitle">打印设置</h2>
+                <div class="modal-field">
+                    <span class="modal-label" id="printPaperLabel">纸张</span>
+                    <div
+                        class="seg"
+                        id="printPaper"
+                        role="radiogroup"
+                        aria-labelledby="printPaperLabel"
+                    ></div>
+                </div>
+                <div class="modal-field">
+                    <span class="modal-label" id="printOrientLabel">方向</span>
+                    <div
+                        class="seg"
+                        id="printOrient"
+                        role="radiogroup"
+                        aria-labelledby="printOrientLabel"
+                    ></div>
+                </div>
+                <div class="modal-field modal-range">
+                    <label for="printMargin">页边距</label>
+                    <input
+                        id="printMargin"
+                        type="range"
+                        min="8"
+                        max="32"
+                        step="1"
+                    />
+                    <output id="printMarginOutput">18mm</output>
+                </div>
+                <div class="modal-field modal-range">
+                    <label for="printFontSize">字号</label>
+                    <input
+                        id="printFontSize"
+                        type="range"
+                        min="9"
+                        max="16"
+                        step="0.5"
+                    />
+                    <output id="printFontSizeOutput">11pt</output>
+                </div>
+                <div class="modal-field modal-checks">
+                    <label class="settings-check">
+                        <input id="printTocInput" type="checkbox" />
+                        <span>包含目录</span>
+                    </label>
+                    <label class="settings-check">
+                        <input id="printNumbersInput" type="checkbox" />
+                        <span>显示页码</span>
+                    </label>
+                    <label class="settings-check">
+                        <input id="printFooterInput" type="checkbox" />
+                        <span>显示页脚</span>
+                    </label>
+                </div>
+                <p class="modal-hint" id="printHint">
+                    用浏览器自带的打印管线输出，文字保持矢量。打印对话框里把目标选成「另存为
+                    PDF」就能直接存成 PDF 文件。
+                </p>
+                <div class="modal-actions">
+                    <button type="button" id="printCancel">取消</button>
+                    <button type="button" class="primary" id="printOk">
+                        打印
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div
+            class="modal-backdrop"
+            id="confirmModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirmTitle"
+        >
+            <div class="modal">
+                <h2 id="confirmTitle">覆盖当前文档？</h2>
+                <p class="modal-hint" id="confirmText"></p>
+                <div class="modal-actions">
+                    <button type="button" id="confirmCancel">取消</button>
+                    <button type="button" class="primary" id="confirmOk">
+                        确定
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <input
+            id="fileInput"
+            type="file"
+            accept=".md,.markdown,.txt,text/markdown,text/plain"
+        />
+        <script type="module" src="/src/app/main.ts"></script>
+    </body>
+</html>

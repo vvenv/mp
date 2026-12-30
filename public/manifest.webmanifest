@@ -1,0 +1,19 @@
+{
+  "name": "mp · Markdown 预览与导出",
+  "short_name": "mp",
+  "description": "Markdown 预览、打印与导出（PDF / DOCX / HTML）。纯浏览器本地运行，内容不上传。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
